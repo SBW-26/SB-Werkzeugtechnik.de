@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SB Werkzeugtechnik – Schärfsachen abholbereit</title>
+<style>
+  :root { --bg:#f2f3f5; --text:#2b2b2b; --accent:#274e83; --card:#fff; --line:#bfbfbf; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#16191e; --text:#eef0f3; --accent:#7fa6d9; --card:#22262d; --line:#4a505a; } }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+         background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; padding:20px; }
+  main { width:100%; max-width:420px; background:var(--card); border-radius:16px; padding:26px 22px; text-align:center;
+         box-shadow:0 2px 12px rgba(0,0,0,.1); }
+  h1 { font-size:1.35rem; margin:0 0 4px; color:var(--accent); }
+  p { margin:0 0 18px; line-height:1.45; }
+  label { display:block; text-align:left; font-size:.9rem; margin:10px 0 4px; }
+  input[type=text] { width:100%; padding:12px; font-size:1rem; border:1px solid var(--line); border-radius:10px;
+         background:transparent; color:inherit; }
+  .check { display:flex; gap:10px; align-items:center; text-align:left; margin:14px 0 6px; font-size:.95rem; }
+  .check input { width:20px; height:20px; }
+  button { display:block; width:100%; padding:16px; margin-top:12px; border:0; border-radius:12px; font-size:1.1rem;
+           font-weight:600; cursor:pointer; }
+  .sms { background:var(--accent); color:#fff; }
+  .wa { background:#25d366; color:#06361a; }
+  #status { min-height:1.3em; margin-top:12px; font-size:.9rem; opacity:.8; }
+  small { display:block; margin-top:14px; opacity:.65; }
+  .tip { margin-top:16px; padding:10px 12px; border-radius:10px; background:var(--bg); font-size:.9rem; line-height:1.4; text-align:left; }
+</style>
+</head>
+<body>
+<main>
+  <h1>SB Werkzeugtechnik</h1>
+  <p>Ihre Schärfsachen liegen zur Abholung bereit?<br>Geben Sie kurz Bescheid.</p>
+
+  <label for="info">Name und Adresse (optional)</label>
+  <input type="text" id="info" placeholder="z. B. Müller, Hauptstr. 5, Alfeld" autocomplete="street-address">
+
+  <div class="check">
+    <input type="checkbox" id="geo" checked>
+    <label for="geo" style="margin:0">Meinen Standort mitsenden (Abholort)</label>
+  </div>
+
+  <button class="sms" id="btnSms">Per SMS senden</button>
+  <button class="wa" id="btnWa">Per WhatsApp senden</button>
+  <div id="status" role="status"></div>
+  <div class="tip"><strong>Tipp:</strong> Ein Foto Ihrer Schärfsachen können Sie in der geöffneten Nachricht direkt anhängen (Büroklammer bzw. Plus-Symbol).</div>
+  <small>Der Standort wird nur mitgeschickt, wenn Sie es erlauben.</small>
+</main>
+
+<script>
+(function () {
+  var NUMBER = "491702701049";
+  var BASE = "Hallo, meine Schärfsachen liegen zur Abholung bereit.";
+  var statusEl = document.getElementById("status");
+
+  function buildText(pos) {
+    var t = BASE;
+    var info = document.getElementById("info").value.trim();
+    if (info) t += "\nName/Adresse: " + info;
+    if (pos) t += "\nStandort: https://maps.google.com/?q=" + pos.latitude.toFixed(6) + "," + pos.longitude.toFixed(6);
+    return t;
+  }
+
+  function open(channel, pos) {
+    var body = encodeURIComponent(buildText(pos));
+    if (channel === "sms") location.href = "sms:+" + NUMBER + "?&body=" + body;
+    else location.href = "https://wa.me/" + NUMBER + "?text=" + body;
+  }
+
+  function send(channel) {
+    var wantGeo = document.getElementById("geo").checked;
+    if (!wantGeo || !navigator.geolocation) { open(channel, null); return; }
+    statusEl.textContent = "Standort wird ermittelt …";
+    navigator.geolocation.getCurrentPosition(
+      function (p) { statusEl.textContent = ""; open(channel, p.coords); },
+      function () {
+        statusEl.textContent = "Standort nicht verfügbar – bitte oben die Adresse eintragen.";
+        open(channel, null);
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+    );
+  }
+
+  document.getElementById("btnSms").addEventListener("click", function () { send("sms"); });
+  document.getElementById("btnWa").addEventListener("click", function () { send("wa"); });
+})();
+</script>
+</body>
+</html>
